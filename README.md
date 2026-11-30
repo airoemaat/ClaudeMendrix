@@ -92,7 +92,15 @@ n8n-workflow **"POD - Knufing CMR's Lesli naar MendriX-dossier (LIVE)"** (id `Tz
    (order + Lesli-nummer) wordt niet opnieuw geüpload. In `live`-modus krijgt de mail een label;
    label weghalen = mail opnieuw laten verwerken.
 
-`modus` in de node **Configuratie**: `proef` (alles behalve uploaden en labelen) of `live`.
+6. **Foutenmail:** CMR's die niet gekoppeld kunnen worden (geen of onzeker Lesli-nummer, order niet
+   gevonden, meerdere orders, fouten) worden wel losgeknipt als `CMR_NIET_VERWERKT_p<pagina>_...pdf`.
+   Na de run gaat één mail (via `/me/sendMail` van het Outlook-account van Syl) naar `pod@roemaat.nl`
+   met een overzicht en die losse PDF's als bijlage (max. ~3 MB per mail, anders meerdere mails).
+   Mislukte uploads gaan ook mee.
+
+`modus` in de node **Configuratie**: `proef` (alles behalve uploaden en labelen; de foutenmail
+krijgt `[PROEF]` in het onderwerp) of `live`. De foutenmail-stappen zijn na
+`n8n/knufing-cmr-lesli.workflow.ts` in n8n toegevoegd; n8n is leidend.
 Schema: 07:15, 10:15, 13:15, 16:15 en 20:15 (Europe/Amsterdam).
 
 ## n8n
