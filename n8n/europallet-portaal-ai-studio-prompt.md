@@ -83,6 +83,16 @@ Van elke order die in de selectie valt, komen altijd alle laad- en lostaken mee:
 
 Bij een fout komt `{ "error": "..." }` terug, met status 400 (fout in het verzoek) of 401 (verkeerde of ontbrekende sleutel). Toon de foutmelding. Bij 401 of 500: toon "De API-sleutel in de app-instellingen (Secrets: EUROPALLET_API_KEY) ontbreekt of klopt niet."
 
+### Body: cmr (CMR van een order openen)
+
+```json
+{ "actie": "cmr", "orderId": "1426497" }
+```
+
+Antwoord: de nieuwste CMR uit het MendriX-orderdossier als pdf (`Content-Type: application/pdf`), met de headers `X-Cmr-Naam`, `X-Cmr-Gewijzigd` en `X-Cmr-Aantal` (aantal CMR's in het dossier). Geen CMR in het dossier: 404 met `{ "error": "Geen CMR gevonden in het dossier van order …" }`.
+
+Het server-onderdeel heeft hiervoor een extra endpoint `GET /api/europallet/cmr/:orderId`. Dat roept n8n aan met `{ "actie": "cmr", "orderId": ":orderId" }` en de sleutel uit het secret, en stuurt de pdf door met `Content-Type: application/pdf` en `Content-Disposition: inline`. Fouten geeft het door als JSON met dezelfde statuscode.
+
 ## Begrippen (gebruik deze woorden in de app)
 
 - **Klant**: de relatie in MendriX op wiens naam de order staat.
@@ -102,7 +112,8 @@ Bij een fout komt `{ "error": "..." }` terug, met status 400 (fout in het verzoe
 3. **Tab "Per klant"** (standaard): tabel met de kolommen Klant (naam + klantnummer), Orders, Laadadres In, Laadadres Uit, Losadres In, Losadres Uit, Saldo, en "Saldo per uitvoerder" (drie gekleurde stipjes met het saldo per groep). Sorteerbaar op elke kolom, standaard op klantnaam. Klik op een klant: rechts schuift een paneel open met de transacties van die klant (actie `transacties` met `klantId`), gegroepeerd per order, met laad- en lostaak onder elkaar.
 4. **Tab "Per uitvoerder"**: dezelfde kolommen, gegroepeerd onder kopregels "A. Roemaat Transport · eigen uitbesteders", "A. Roemaat Transport · eigen chauffeurs", "99999 uitbesteed" en "Niet ingepland". Klik op een uitvoerder: transacties van die uitvoerder.
 5. **Tab "Transacties"**: alle regels in de periode als tabel (Gepland, Order, Referentie, Klant, Taak, Uitgevoerd door, Adres, Status, In, Uit), met paginering per 100.
-6. **Export**: knop "Exporteren naar CSV" voor de tabel die open staat (scheidingsteken `;`, decimalen met komma, UTF-8 met BOM, zodat Excel het goed opent).
+6. **CMR**: bij elke order waarvan alle taken afgemeld zijn (`afgemeld: true`) staat in het orderdetail en in de transactietabel een knop "CMR". Die opent `/api/europallet/cmr/<orderId>` in een nieuw tabblad. Toon tijdens het laden "CMR ophalen…". Bij 404 toon je "Geen CMR in het dossier". Bij orders die nog niet volledig afgemeld zijn, staat de knop er niet.
+7. **Export**: knop "Exporteren naar CSV" voor de tabel die open staat (scheidingsteken `;`, decimalen met komma, UTF-8 met BOM, zodat Excel het goed opent).
 
 ## Vormgeving
 
