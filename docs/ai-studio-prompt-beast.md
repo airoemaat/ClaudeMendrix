@@ -92,7 +92,7 @@ Response 200: zelfde labelvelden als hierboven, plus id, barcode, referentie, ve
 2. Na ophalen:
    - Kop met ordernummer en orderkenmerk. Als "instructies" gevuld is, toon die in een grijs infoblok.
    - Als "bestaandeZendingen" niet leeg is: een duidelijke oranje waarschuwing "Deze order staat al in B-east" met per zending id, status, referentie, product, vervoerderbarcode en datum (dd-mm-jjjj uu:mm).
-   - Vervoerderkeuze als klikbare kaarten (radio): per item "naam" en "€ tarief" (komma als decimaalteken). De eerste is standaard geselecteerd. Toon een logo-kleur of label per "vervoerder" (dpd-nl, postnl, dhl, cargoboard).
+   - Vervoerderkeuze als klikbare kaarten (radio): per item "naam" en "€ tarief" (komma als decimaalteken); als "tarief" null is, toon "tarief onbekend". De eerste is standaard geselecteerd. Toon een logo-kleur of label per "vervoerder" (dpd-nl, postnl, dhl, cargoboard).
    - Formulier met de velden uit "zending", allemaal bewerkbaar, met Nederlandse labels:
      company = Bedrijfsnaam, first_name = Voornaam, last_name = Achternaam / naam ontvanger (verplicht),
      email_address = E-mail (verplicht), phone_number = Telefoon (verplicht), address1 = Straat en huisnummer (verplicht),

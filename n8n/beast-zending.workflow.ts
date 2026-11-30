@@ -186,9 +186,14 @@ const lijst = $input.all().flatMap(i => Array.isArray(i.json?.data) ? i.json.dat
 // Vervoerders bovenaan het formulier; de standaardkeuze van B-east staat als laatste optie.
 const STANDAARD = 'Standaard van B-east (B-east kiest)';
 const opties = [];
+// B-east geeft één product voor meerdere landen (destination_countries); tarief uit de route naar dit land.
+const groot = v => String(v ?? '').toUpperCase();
 for (const p of lijst) {
-  if (String(p.destination_country ?? '').toUpperCase() !== o.land) continue;
-  opties.push(p.id + ' - ' + p.name + (p.tariff ? ' (€ ' + p.tariff + ')' : ''));
+  const landen = (Array.isArray(p.destination_countries) ? p.destination_countries : [p.destination_country]).map(groot);
+  if (!landen.includes(o.land)) continue;
+  const route = (p.routes || []).find(r => groot(r.destination_country) === o.land);
+  const tarief = route ? route.tariff : (groot(p.destination_country) === o.land ? p.tariff : null);
+  opties.push(p.id + ' - ' + p.name + (tarief ? ' (€ ' + tarief + ')' : ' (tarief onbekend)'));
 }
 opties.push(STANDAARD);
 const veld = (fieldLabel, fieldName, defaultValue, extra = {}) => ({ fieldLabel, fieldName, fieldType: 'text', defaultValue: String(defaultValue ?? ''), ...extra });

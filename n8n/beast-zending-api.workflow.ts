@@ -181,9 +181,16 @@ if (actie === 'ophalen') {
 
   const pr = await beast('GET', '/products');
   const lijst = Array.isArray(pr.body) ? pr.body : (pr.body?.data ?? []);
+  // B-east geeft één product voor meerdere landen (destination_countries); destination_country is maar
+  // één daarvan. Tarief uit de route naar dit land; onbekend (null) als B-east er geen route voor heeft.
+  const groot = v => String(v ?? '').toUpperCase();
   const vervoerders = lijst
-    .filter(p => String(p.destination_country ?? '').toUpperCase() === land)
-    .map(p => ({ productId: p.id, naam: p.name, vervoerder: p.provider, tarief: p.tariff }));
+    .filter(p => (Array.isArray(p.destination_countries) ? p.destination_countries : [p.destination_country]).map(groot).includes(land))
+    .map(p => {
+      const route = (p.routes || []).find(r => groot(r.destination_country) === land);
+      return { productId: p.id, naam: p.name, vervoerder: p.provider, tarief: route ? route.tariff : (groot(p.destination_country) === land ? p.tariff : null) };
+    })
+    .sort((x, y) => (x.tarief == null) - (y.tarief == null));
 
   return antwoord(200, {
     ordernummer,

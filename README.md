@@ -124,7 +124,7 @@ Body:   {"actie": "ophalen", "ordernummer": "1425727"}
         {"actie": "label", "ordernummer": "1425727", "zendingId": 248863}
 ```
 
-`ophalen` geeft het leveradres, de vervoerders (B-east-producten voor het land) en de zendingen die
+`ophalen` geeft het leveradres, de vervoerders (B-east-producten waarvan `destination_countries` het land bevat; tarief uit de `routes` naar dat land, `null` als B-east er geen heeft) en de zendingen die
 al in B-east staan met dit ordernummer in de referentie (laatste 150). `versturen` vraagt altijd
 direct het label aan (status *ingecheckt*) en weigert met 409 als de order al in B-east staat,
 tenzij `ookAlsBestaat: true`. Na het aanmaken haalt de workflow het label op
