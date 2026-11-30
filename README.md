@@ -101,7 +101,7 @@ n8n-workflow **"POD - Knufing CMR's Lesli naar MendriX-dossier (LIVE)"** (id `Tz
 `modus` in de node **Configuratie**: `proef` (alles behalve uploaden en labelen; de foutenmail
 krijgt `[PROEF]` in het onderwerp) of `live`. De foutenmail-stappen zijn na
 `n8n/knufing-cmr-lesli.workflow.ts` in n8n toegevoegd; n8n is leidend.
-Schema: 07:15, 10:15, 13:15, 16:15 en 20:15 (Europe/Amsterdam).
+Schema: 07:00, 10:00, 13:00, 16:00 en 20:00 (Europe/Amsterdam). Staat live sinds 30 november 2026.
 
 ## n8n
 

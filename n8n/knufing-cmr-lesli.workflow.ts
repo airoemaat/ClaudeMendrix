@@ -12,7 +12,7 @@ const schema = trigger({
   config: {
     name: '07-10-13-16-20 uur',
     position: [0, 200],
-    parameters: { rule: { interval: [{ field: 'cronExpression', expression: '15 7,10,13,16,20 * * *' }] } }
+    parameters: { rule: { interval: [{ field: 'cronExpression', expression: '0 7,10,13,16,20 * * *' }] } }
   }
 });
 
@@ -27,7 +27,7 @@ const config = node({
       includeOtherFields: false,
       assignments: {
         assignments: [
-          { id: 'modus', name: 'modus', value: 'proef', type: 'string' },
+          { id: 'modus', name: 'modus', value: 'live', type: 'string' },
           { id: 'mailbox', name: 'mailbox', value: 'pod@roemaat.nl', type: 'string' },
           { id: 'map', name: 'mapId', value: 'AAMkADczMTA5ZGU0LWJlNGUtNDk5MC1hNmFkLWE3YzBhZDNiODNiNgAuAAAAAAA9F9Vmetq8Tp2eZlEvQA1fAQBH-Fmk9fSOS7ivQccbASoiAAjQ7IFeAAA=', type: 'string' },
           { id: 'max', name: 'maxMails', value: 10, type: 'number' },
