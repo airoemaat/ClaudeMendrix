@@ -74,6 +74,27 @@ Body:   {"shipId": "123456", "vanaf": "2026-08-01"}   (vanaf is optioneel)
 | 404 | `{"error": "..."}`: geen orders of geen CMR gevonden |
 | 502 | `{"error": "..."}`: fout bij MendriX |
 
+## Knufing CMR's (Lesli) automatisch in het orderdossier
+
+n8n-workflow **"POD - Knufing CMR's Lesli naar MendriX-dossier (LIVE)"** (id `TzrvOdNUieR7tDlv`):
+
+1. Leest mails met PDF-bijlagen uit de map **Knufing CMR** van `pod@roemaat.nl` (Microsoft Graph)
+   die nog geen label `succesvol`/`twijfel`/`error` hebben.
+2. Claude leest per CMR-pagina het **Auftrags-Nr / Ordenr** van Lesli (vak 5), plus Lieferschein,
+   ontvanger en of er getekend is.
+3. Per Lesli-nummer wordt de MendriX-order gezocht met SOAP `RequestOrdersNormalIds`:
+   `ClientNo=108` (Lesli Silvesterzauber, relatienummer 23326), `Reference=<Lesli-nummer>`
+   (exacte match op het orderkenmerk), periode 2 maanden terug t/m 1 jaar vooruit.
+   Oude kenmerken in de vorm `LV 72981, 432818` worden zo niet gevonden.
+4. PDF.co knipt alle CMR's in één keer los; elke CMR gaat als `CMR_<order>_Lesli<nr>.pdf`
+   naar `POST /dossier/dossiers/orders/{order}/contents/{bestand}`.
+5. Log in data table **Knufing CMR log (live)**. Een CMR die al eens in een dossier is gezet
+   (order + Lesli-nummer) wordt niet opnieuw geüpload. In `live`-modus krijgt de mail een label;
+   label weghalen = mail opnieuw laten verwerken.
+
+`modus` in de node **Configuratie**: `proef` (alles behalve uploaden en labelen) of `live`.
+Schema: 07:15, 10:15, 13:15, 16:15 en 20:15 (Europe/Amsterdam).
+
 ## n8n
 
 1. Open de workflow in n8n, of importeer `n8n/mendrix-order-bestanden.json`.
