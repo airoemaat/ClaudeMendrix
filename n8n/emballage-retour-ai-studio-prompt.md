@@ -45,6 +45,7 @@ De gebruiker uploadt de definitieve leverlijst (PDF) van Xidoor/Svedex. De app s
       "losdatum": "24-09-2026",
       "ophaaldatum": "01-10-2026",
       "ophaaldatumOpVandaagGezet": false,
+      "stuksOpTeHalen": 2,
       "emballage": [ { "soort": "Deuren Kozijnenpallet", "in": 0, "uit": 2, "ophalen": 2 } ]
     }
   ],
@@ -68,7 +69,12 @@ Status 400, 422 of 502 met `{ "ok": false, "error": "<Nederlandse foutmelding>" 
 3. **Na een geslaagd antwoord:**
    - Een kop "Leverlijst {leverlijstDatum}" met tegels voor: montage-zendingen, orders gevonden, retourzendingen, stuks op te halen.
    - Een grote knop **"Download Boomerang-bestand"**. Zet `bestandBase64` om naar een Blob met `mimeType` en download die onder `bestandsnaam`. Bied de download niet automatisch aan zonder klik.
-   - Een tabel met de retouren: Zending, Order, Klant, Adres, Postcode + plaats, Telefoon, Losdatum, Ophaaldatum, Emballage. Toon in de kolom Emballage per regel "{ophalen}× {soort}". Sorteer op zending, en voeg een zoekveld toe dat filtert op zending, klant of plaats.
+   - Een tabel "Retourzendingen" met de kolommen: Zending, Order, Klant, Adres (straat + huisnummer, daaronder postcode + plaats), Telefoon, Losdatum, Ophaaldatum, Emballage.
+     - **De tabel past altijd op het scherm, zonder horizontaal scrollen.** Gebruik `table-layout: fixed` met `width: 100%` en vaste kolombreedtes in procenten (bijvoorbeeld Zending 10%, Order 7%, Klant 22%, Adres 20%, Telefoon 10%, Losdatum 8%, Ophaaldatum 8%, Emballage 15%). Laat lange tekst afbreken over meerdere regels (`word-break: break-word`), en kap niets af. De zending moet volledig leesbaar zijn (bijv. SH0685337).
+     - Toon in de kolom Emballage per regel "{ophalen}× {soort}".
+     - **Sorteer standaard op Emballage van hoog naar laag** (veld `stuksOpTeHalen`, de grootste retouren bovenaan; bij gelijk aantal op zending). De kolomkop Emballage is klikbaar en wisselt tussen hoog → laag en laag → hoog, met een pijltje dat de richting toont. Andere kolomkoppen hoeven niet te sorteren.
+     - Voeg een zoekveld toe dat filtert op zending, klant of plaats. Zoeken behoudt de gekozen sortering.
+     - Als `ophaaldatumOpVandaagGezet` waar is, toon de ophaaldatum met een klein label "aangepast" (tooltip: "Losdatum + 5 werkdagen lag in het verleden").
    - Inklapbare blokken met aandachtspunten (alleen tonen als de lijst niet leeg is):
      - "Niet gevonden in MendriX" (`nietGevonden`)
      - "Order gevonden, geen emballage" (`zonderEmballage`)
@@ -83,6 +89,6 @@ Status 400, 422 of 502 met `{ "ok": false, "error": "<Nederlandse foutmelding>" 
 
 ## Stijl
 - Zakelijk en rustig: witte achtergrond, donkerblauwe accentkleur (#1F4E78) en een duidelijke typografie (bijvoorbeeld Inter).
-- Responsief: de tabel scrolt horizontaal op een smal scherm.
+- Responsief: op een breed scherm past de tabel altijd zonder horizontaal scrollen. Alleen op een telefoon (smaller dan 768 px) mag elke retour als kaartje onder elkaar worden getoond.
 - Alle teksten in het Nederlands.
 - Gebruik geen AI of Gemini voor de verwerking. De app is alleen een frontend voor deze API.

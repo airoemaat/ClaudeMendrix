@@ -129,7 +129,7 @@ Stappen:
    orderkenmerk = SH-nummer. V t/m AI zijn altijd vast: 1 Svedex Kozijnenbok 240x90x0, 0,9 ldm, 0 kg en
    1 Deuren Kozijnenpallet 240x90x0, 0,9 ldm, 0 kg.
 
-Antwoord 200: JSON met `samenvatting`, `retouren`, `nietGevonden`, `zonderEmballage`, `meerRetourDanGeleverd`, `meerdereOrders` en het
+Antwoord 200: JSON met `samenvatting`, `retouren` (gesorteerd op `stuksOpTeHalen`, hoog naar laag), `nietGevonden`, `zonderEmballage`, `meerRetourDanGeleverd`, `meerdereOrders` en het
 Excel-bestand als `bestandBase64`. Fouten: 401 (verkeerde sleutel), 400 (geen/ongeldige PDF), 422 (onleesbaar of geen montage), 502 (MendriX).
 
 Voor tests kan in plaats van `pdfBase64` ook `leverlijstTekst` (de uitgelezen tekst) worden gestuurd.
