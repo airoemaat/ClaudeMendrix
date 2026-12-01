@@ -50,6 +50,7 @@ De gebruiker uploadt de definitieve leverlijst (PDF) van Xidoor/Svedex. De app s
   "nietGevonden": ["SH0671927"],
   "zonderEmballage": ["SH0671954"],
   "gelijk": [],
+  "meerRetourDanGeleverd": [ { "sh": "SH0685337", "order": "1439511", "soort": "Svedex Kozijnenbok", "in": 3, "uit": 2, "opRetourlijst": false } ],
   "meerdereOrders": [ { "sh": "SH0671870", "orders": ["1406031", "1410896"] } ],
   "bestandsnaam": "Boomerang_retour_leverlijst_23-09-2026.xlsx",
   "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -71,6 +72,7 @@ Status 400, 422 of 502 met `{ "ok": false, "error": "<Nederlandse foutmelding>" 
      - "Niet gevonden in MendriX" (`nietGevonden`)
      - "Order gevonden, geen emballage" (`zonderEmballage`)
      - "Meerdere orders op één SH-nummer" (`meerdereOrders`, toon sh → orders)
+     - "Meer retour dan geleverd, geen retour nodig" (`meerRetourDanGeleverd`, toon per regel: sh, soort, "{in} retour / {uit} geleverd")
 4. **Knop "Nieuwe leverlijst"** zet alles terug naar het begin.
 
 ## API-sleutel

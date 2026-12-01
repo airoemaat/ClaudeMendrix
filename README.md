@@ -120,13 +120,14 @@ Stappen:
 1. PDF-tekst uitlezen. Per regel staan Kooiaap en Montage als "Ja" vóór het SH-nummer: twee keer "Ja" = Montage = Ja.
    Alleen die zendingen gaan door; Montage = Nee wordt genegeerd.
 2. Per SH-nummer de order zoeken (orderkenmerk, leverlijstdatum ±14 dagen).
-3. Emballagetransacties (`RequestPackagingTransactions`) van de lostaak: in ≠ uit → retour, op te halen = uit − in.
+3. Emballagetransacties (`RequestPackagingTransactions`) van de lostaak: alleen uit > in → retour, op te halen = uit − in.
+   In > uit (meer retour dan geleverd, bijv. SH0685337) is geen retour; die regels staan in `meerRetourDanGeleverd`.
 4. Losadres, telefoon, instructies en werkelijke losdatum uit de lostaak.
 5. Boomerang-bestand (kolommen zoals het voorbeeld van 06-11-2026): laden = losadres klant,
    lossen = Roemaat Lichtenvoorde, datums = losdatum + 5 werkdagen, orderkenmerk = SH-nummer,
    colli/verpakking/maten/laadmeters leeg.
 
-Antwoord 200: JSON met `samenvatting`, `retouren`, `nietGevonden`, `zonderEmballage`, `meerdereOrders` en het
+Antwoord 200: JSON met `samenvatting`, `retouren`, `nietGevonden`, `zonderEmballage`, `meerRetourDanGeleverd`, `meerdereOrders` en het
 Excel-bestand als `bestandBase64`. Fouten: 401 (verkeerde sleutel), 400 (geen/ongeldige PDF), 422 (onleesbaar of geen montage), 502 (MendriX).
 
 Voor tests kan in plaats van `pdfBase64` ook `leverlijstTekst` (de uitgelezen tekst) worden gestuurd.
