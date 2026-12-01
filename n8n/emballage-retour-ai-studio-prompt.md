@@ -44,6 +44,7 @@ De gebruiker uploadt de definitieve leverlijst (PDF) van Xidoor/Svedex. De app s
       "telefoon": "06-22 84 40 55",
       "losdatum": "24-09-2026",
       "ophaaldatum": "01-10-2026",
+      "ophaaldatumOpVandaagGezet": false,
       "emballage": [ { "soort": "Deuren Kozijnenpallet", "in": 0, "uit": 2, "ophalen": 2 } ]
     }
   ],

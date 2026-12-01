@@ -124,7 +124,7 @@ Stappen:
    In > uit (meer retour dan geleverd, bijv. SH0685337) is geen retour; die regels staan in `meerRetourDanGeleverd`.
 4. Losadres, telefoon, instructies en werkelijke losdatum uit de lostaak.
 5. Boomerang-bestand (kolommen zoals het voorbeeld van 06-11-2026): laden = losadres klant,
-   lossen = Roemaat Lichtenvoorde, datums = losdatum + 5 werkdagen, orderkenmerk = SH-nummer,
+   lossen = Roemaat Lichtenvoorde, datums = losdatum + 5 werkdagen (ligt die in het verleden: vandaag), orderkenmerk = SH-nummer,
    colli/verpakking/maten/laadmeters leeg.
 
 Antwoord 200: JSON met `samenvatting`, `retouren`, `nietGevonden`, `zonderEmballage`, `meerRetourDanGeleverd`, `meerdereOrders` en het
