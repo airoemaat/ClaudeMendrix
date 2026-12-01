@@ -123,9 +123,11 @@ Stappen:
 3. Emballagetransacties (`RequestPackagingTransactions`) van de lostaak: alleen uit > in → retour, op te halen = uit − in.
    In > uit (meer retour dan geleverd, bijv. SH0685337) is geen retour; die regels staan in `meerRetourDanGeleverd`.
 4. Losadres, telefoon, instructies en werkelijke losdatum uit de lostaak.
-5. Boomerang-bestand (kolommen zoals het voorbeeld van 06-11-2026): laden = losadres klant,
-   lossen = Roemaat Lichtenvoorde, datums = losdatum + 5 werkdagen (ligt die in het verleden: vandaag), orderkenmerk = SH-nummer,
-   colli/verpakking/maten/laadmeters leeg.
+5. Boomerang-bestand (35 kolommen A t/m AI, zoals Test_boomerang_2.xlsx, tabblad Blad1):
+   laden = losadres klant (incl. instructies en telefoon), lossen = Roemaat Lichtenvoorde, telefoon 0544373030,
+   lossen-instructies leeg, datums = losdatum + 5 werkdagen (ligt die in het verleden: vandaag),
+   orderkenmerk = SH-nummer. V t/m AI zijn altijd vast: 1 Svedex Kozijnenbok 240x90x0, 0,9 ldm, 0 kg en
+   1 Deuren Kozijnenpallet 240x90x0, 0,9 ldm, 0 kg.
 
 Antwoord 200: JSON met `samenvatting`, `retouren`, `nietGevonden`, `zonderEmballage`, `meerRetourDanGeleverd`, `meerdereOrders` en het
 Excel-bestand als `bestandBase64`. Fouten: 401 (verkeerde sleutel), 400 (geen/ongeldige PDF), 422 (onleesbaar of geen montage), 502 (MendriX).
