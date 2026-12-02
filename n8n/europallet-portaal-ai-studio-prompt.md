@@ -103,9 +103,10 @@ Alleen een afwijking als geladen en gelost verschillen; een order met alleen een
 Ritcheck: hetzelfde antwoord bevat `aantalRitten`, `aantalRittenAfgerond` en `ritten`: per rit (ritnummer van een laad- of lostaak in MendriX) alle orders in die rit opgeteld:
 
 ```json
-{ "ritId": "251158", "soort": "minder gelost dan geladen", "geladen": 40, "gelost": 37, "verschil": 3, "afgerond": true, "definitief": true,
-  "aantalOrders": 6, "datum": "2026-11-09T07:30", "uitvoerders": "Harbers, J.H. (Jorben)", "geladenInRit": 0, "gelostInRit": 37,
-  "orders": [ { "orderId": "1430975", "referentie": "434", "klant": "Xstrel B.V.", "geladen": 0, "gelost": 0, "verschil": 0, "afgerond": true, "afwijking": null } ] }
+{ "ritId": "249093", "soort": "meer gelost dan geladen", "geladen": 3, "gelost": 363, "verschil": -360, "afgerond": true, "definitief": true,
+  "aantalOrders": 4, "datum": "2026-11-11T10:15", "uitvoerders": "Pardijs, P. (Patrick)", "geladenInRit": 3, "gelostInRit": 360,
+  "orders": [ { "orderId": "1432493", "referentie": "", "klant": "Lesli Living B.V.", "geladen": 0, "gelost": 360, "verschil": -360, "afgerond": true, "afwijking": "geen laadtransactie" },
+              { "orderId": "1433247", "referentie": "1067827", "klant": "Lesli Living B.V.", "geladen": 1, "gelost": 1, "verschil": 0, "afgerond": true, "afwijking": null } ] }
 ```
 
 `geladenInRit`/`gelostInRit` zijn alleen de laad-/lostaken die in die rit zelf zitten (laden en lossen van één order zitten vaak in verschillende ritten). Uitbestede taken (99999) hebben geen rit.
