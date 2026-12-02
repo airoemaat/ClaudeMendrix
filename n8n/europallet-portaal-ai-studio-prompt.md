@@ -83,6 +83,23 @@ Van elke order die in de selectie valt, komen altijd alle laad- en lostaken mee:
 
 Bij een fout komt `{ "error": "..." }` terug, met status 400 (fout in het verzoek) of 401 (verkeerde of ontbrekende sleutel). Toon de foutmelding. Bij 401 of 500: toon "De API-sleutel in de app-instellingen (Secrets: EUROPALLET_API_KEY) ontbreekt of klopt niet."
 
+### Body: afwijkingen (automatische check geladen = gelost)
+
+```json
+{ "actie": "afwijkingen", "van": "2026-11-01", "tot": "2026-11-30", "status": "alle" }
+```
+
+Per order (rit): geladen pallets (In op de laadtaken) tegen geloste pallets (Uit op de lostaken), over alle taken van de order. Een order is een afwijking bij "minder gelost dan geladen", "meer gelost dan geladen", "geen lostransactie" of "geen laadtransactie". Dezelfde filters als bij `overzicht`; `status: "afgemeld"` geeft alleen afgeronde orders (definitieve afwijkingen), `"open"` alleen orders die nog lopen. Antwoord:
+
+```json
+{ "aantal": 22, "aantalAfgerond": 22, "afwijkingen": [
+  { "orderId": "1428069", "referentie": "...", "klantId": "191", "klantNr": "17268", "klant": "Rehms Druck GmbH",
+    "soort": "minder gelost dan geladen", "geladen": 8, "gelost": 3, "verschil": 5, "afgerond": true, "definitief": true,
+    "laadDatum": "2026-11-03T09:00", "losDatum": "2026-11-04T11:00", "uitvoerders": "Peulers, R.J.J. (Robbin), ...", "groepen": ["roemaat"] } ] }
+```
+
+Daarnaast bevat `overzicht` nu `totaal.afwijkingen`, `totaal.afwijkingenAfgerond` en per klant `afwijkingen` (aantal), en heeft elke regel bij `transacties` een veld `afwijking` (de soort, of null).
+
 ### Body: cmr (CMR van een order openen)
 
 ```json
@@ -112,8 +129,9 @@ Het server-onderdeel heeft hiervoor een extra endpoint `GET /api/europallet/cmr/
 3. **Tab "Per klant"** (standaard): tabel met de kolommen Klant (naam + klantnummer), Orders, Laadadres In, Laadadres Uit, Losadres In, Losadres Uit, Saldo, en "Saldo per uitvoerder" (drie gekleurde stipjes met het saldo per groep). Sorteerbaar op elke kolom, standaard op klantnaam. Klik op een klant: rechts schuift een paneel open met de transacties van die klant (actie `transacties` met `klantId`), gegroepeerd per order, met laad- en lostaak onder elkaar.
 4. **Tab "Per uitvoerder"**: dezelfde kolommen, gegroepeerd onder kopregels "A. Roemaat Transport · eigen uitbesteders", "A. Roemaat Transport · eigen chauffeurs", "99999 uitbesteed" en "Niet ingepland". Klik op een uitvoerder: transacties van die uitvoerder.
 5. **Tab "Transacties"**: alle regels in de periode als tabel (Gepland, Order, Referentie, Klant, Taak, Uitgevoerd door, Adres, Status, In, Uit), met paginering per 100.
-6. **CMR**: bij elke order waarvan alle taken afgemeld zijn (`afgemeld: true`) staat in het orderdetail en in de transactietabel een knop "CMR". Die opent `/api/europallet/cmr/<orderId>` in een nieuw tabblad. Toon tijdens het laden "CMR ophalen…". Bij 404 toon je "Geen CMR in het dossier". Bij orders die nog niet volledig afgemeld zijn, staat de knop er niet.
-7. **Export**: knop "Exporteren naar CSV" voor de tabel die open staat (scheidingsteken `;`, decimalen met komma, UTF-8 met BOM, zodat Excel het goed opent).
+6. **Tab "Afwijkingen"**: tabel uit actie `afwijkingen` met Order, Referentie, Klant, Soort, Geladen, Gelost, Verschil, Laden, Lossen, Uitgevoerd door en Status. Toon een rode badge met het aantal afgeronde afwijkingen op de tab en een waarschuwingstegel "Afwijkingen" in de samenvatting. Open orders met een afwijking toon je als "voorlopig" (oranje), afgeronde als "definitief" (rood). Een klik opent het orderdetail. Toon in de klanttabel het aantal afwijkingen per klant, en markeer in het orderdetail en de transactietabel orders met een afwijking met een waarschuwingsicoon.
+7. **CMR**: bij elke order waarvan alle taken afgemeld zijn (`afgemeld: true`) staat in het orderdetail en in de transactietabel een knop "CMR". Die opent `/api/europallet/cmr/<orderId>` in een nieuw tabblad. Toon tijdens het laden "CMR ophalen…". Bij 404 toon je "Geen CMR in het dossier". Bij orders die nog niet volledig afgemeld zijn, staat de knop er niet.
+8. **Export**: knop "Exporteren naar CSV" voor de tabel die open staat (scheidingsteken `;`, decimalen met komma, UTF-8 met BOM, zodat Excel het goed opent).
 
 ## Vormgeving
 
