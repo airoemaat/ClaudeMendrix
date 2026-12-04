@@ -154,10 +154,14 @@ n8n-workflow **"Tamigo - Verlofplanning per afdeling (elke 24 uur)"** (id `sSmEU
 
 1. **Elke dag 05:00**: inloggen bij Tamigo, dan afdelingen, alle actieve medewerkers
    (`GET /employees/`) en verlof van de vorige maand t/m 3 maanden vooruit
-   (`GET /LeaveRequests/All/`). De Code node *Gegevens opslaan* bewaart het resultaat in de
-   workflow-static-data.
+   (`GET /LeaveRequests/All/`). De Code node *Diensten ophalen* haalt het rooster
+   (`GET /v2/shifts/`) per maand op (Tamigo weigert meer dan ~2 maanden per aanvraag) en maakt
+   er per medewerker per werkdag de dienst-tijden of "roostervrij" van. *Gegevens opslaan*
+   bewaart alles in de workflow-static-data.
 2. **`GET /webhook/verlofplanning?token=…`** toont het weekoverzicht: per afdeling alle
-   medewerkers, ook zonder verlof, met verlof/ziekte per werkdag. Zijn de gegevens ouder dan
+   medewerkers, ook zonder verlof, met per werkdag verlof/ziekte, de geplande diensttijden,
+   "roostervrij" of **niet ingepland** (geen dienst en geen verlof), plus een filter
+   "Alleen niet ingeplanden". Zijn de gegevens ouder dan
    26 uur (of nog leeg), of roep je de pagina aan met `?verversen=1`, dan haalt de workflow
    eerst opnieuw op.
 
@@ -167,11 +171,14 @@ body van *Tamigo inloggen*, en beide webhooks controleren een token (`?token=…
 niet in deze repo. Let op: de HTML-pagina weigert bots (dus ook `curl` zonder browser-User-Agent).
 
 `n8n/tamigo-verlofplanning.workflow.ts` is de eerste versie; daarna zijn in n8n de token-controle,
-het JSON-endpoint en de tijdzone Europe/Amsterdam toegevoegd.
+het JSON-endpoint en de tijdzone Europe/Amsterdam toegevoegd. Op 4 december 2026 kwam
+*Diensten ophalen* (rooster) erbij.
 
-Bronbestanden: `n8n/tamigo-verlofplanning.html` (pagina), `n8n/tamigo-verlof-opslaan.js`
-(Code node), `n8n/build_tamigo_verlof.py` bouwt daaruit `n8n/tamigo-verlofplanning.workflow.ts`.
+Bronbestanden: `n8n/tamigo-verlofplanning.html` (pagina), `n8n/tamigo-diensten-ophalen.js` en
+`n8n/tamigo-verlof-opslaan.js` (Code nodes), `n8n/build_tamigo_verlof.py` bouwt daaruit `n8n/tamigo-verlofplanning.workflow.ts`.
 
 **JSON voor apps**: `GET /webhook/verlofplanning/data` (token als `Authorization: Bearer`, CORS `*`; ververst ook zelf als de data ouder dan 26 uur is) geeft de bewaarde
-gegevens als JSON (`deps`, `employees`, `rows`, `updated`). De prompt voor een Google AI Studio-app
+gegevens als JSON (`deps`, `employees`, `rows`, `updated`, en het rooster: `planFrom`, `planTo`,
+`plan[EmployeeId][jjjj-mm-dd]` = `"08:15-17:00"` of `"rv"`; een werkdag zonder waarde binnen
+`planFrom`–`planTo` en zonder verlof is niet ingepland). De prompt voor een Google AI Studio-app
 die dit visueel toont staat in `docs/google-ai-studio-prompt.md`.

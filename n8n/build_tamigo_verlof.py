@@ -2,6 +2,7 @@
 """Bouwt n8n/tamigo-verlofplanning.workflow.ts (n8n Workflow SDK) uit:
 - n8n/tamigo-verlofplanning.html   pagina-template met __DATA__ placeholder
 - n8n/tamigo-verlof-opslaan.js     Code node die de Tamigo-data omzet en bewaart
+- n8n/tamigo-diensten-ophalen.js   Code node die het rooster (/v2/shifts/) per maand ophaalt
 
 Gebruik: python n8n/build_tamigo_verlof.py
 """
@@ -11,6 +12,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 template = (HERE / "tamigo-verlofplanning.html").read_text(encoding="utf-8")
 store_js = (HERE / "tamigo-verlof-opslaan.js").read_text(encoding="utf-8")
+shifts_js = (HERE / "tamigo-diensten-ophalen.js").read_text(encoding="utf-8")
 
 page = (
     '<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8">'
@@ -151,6 +153,15 @@ const verlof = node({{
   }}
 }});
 
+const diensten = node({{
+  type: 'n8n-nodes-base.code',
+  version: 2,
+  config: {{
+    name: 'Diensten ophalen',
+    parameters: {{ mode: 'runOnceForAllItems', language: 'javaScript', jsCode: {json.dumps(shifts_js, ensure_ascii=False)} }}
+  }}
+}});
+
 const opslaan = node({{
   type: 'n8n-nodes-base.code',
   version: 2,
@@ -229,6 +240,7 @@ export default workflow('tamigo-verlofplanning', 'Tamigo - Verlofplanning per af
   .to(afdelingen)
   .to(medewerkers)
   .to(verlof)
+  .to(diensten)
   .to(opslaan)
   .to(paginaverzoek.onTrue(paginaBouwen))
   .add(paginaOpvragen)
@@ -236,8 +248,8 @@ export default workflow('tamigo-verlofplanning', 'Tamigo - Verlofplanning per af
   .to(actueel.onTrue(paginaBouwen).onFalse(inloggen))
   .add(paginaBouwen)
   .to(antwoord)
-  .group('Tamigo ophalen en bewaren', [inloggen, afdelingen, medewerkers, verlof, opslaan], {{
-    description: 'Logt in bij Tamigo, haalt afdelingen, medewerkers en verlof (vorige maand t/m +3 maanden) op en bewaart dat'
+  .group('Tamigo ophalen en bewaren', [inloggen, afdelingen, medewerkers, verlof, diensten, opslaan], {{
+    description: 'Logt in bij Tamigo, haalt afdelingen, medewerkers, verlof en rooster (vorige maand t/m +3 maanden) op en bewaart dat'
   }})
   .group('Pagina tonen', [paginaBouwen, antwoord], {{
     description: 'Zet de bewaarde gegevens in de HTML-pagina en stuurt die terug naar de browser'

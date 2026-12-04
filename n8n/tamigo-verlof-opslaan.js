@@ -1,7 +1,8 @@
 // n8n Code node "Gegevens opslaan" (Run once for all items).
 // Zet de Tamigo-antwoorden om naar één compact JSON-object en bewaart dat in de
 // workflow-static-data, zodat de webhook de pagina snel kan tonen.
-// Leest: $('Afdelingen ophalen'), $('Medewerkers ophalen'), $('Verlof ophalen').
+// Leest: $('Afdelingen ophalen'), $('Medewerkers ophalen'), $('Verlof ophalen'),
+// $('Diensten ophalen').
 
 const rows = (name) => $(name).all().map((i) => i.json).filter((x) => x && Object.keys(x).length);
 
@@ -97,6 +98,9 @@ const deps = depsRaw.map((d) => {
 const from = $today.minus({ months: 1 }).startOf('month').toFormat('yyyy-MM-dd');
 const to = $today.plus({ months: 3 }).endOf('month').toFormat('yyyy-MM-dd');
 
+// Rooster: per medewerker per werkdag de geplande tijden ("07:00-15:30") of "rv" (roostervrij)
+const dienst = $('Diensten ophalen').first().json;
+
 const data = {
   updated: new Date().toISOString(),
   from,
@@ -104,8 +108,11 @@ const data = {
   deps,
   employees,
   rows: merged,
+  planFrom: dienst.planFrom,
+  planTo: dienst.planTo,
+  plan: dienst.plan || {},
 };
 const staticData = $getWorkflowStaticData('global');
 staticData.verlof = JSON.stringify(data);
 
-return [{ json: { bijgewerkt: data.updated, afdelingen: deps.length, medewerkers: employees.length, afwezigheden: merged.length } }];
+return [{ json: { bijgewerkt: data.updated, afdelingen: deps.length, medewerkers: employees.length, afwezigheden: merged.length, ingeplandeMedewerkers: Object.keys(data.plan).length } }];

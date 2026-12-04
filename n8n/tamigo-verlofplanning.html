@@ -99,20 +99,30 @@ h1{font-family:var(--f-head);font-size:clamp(26px,4vw,36px);margin:4px 0 0;line-
 .updated{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
 .search{font:inherit;font-size:14px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);min-width:0;width:200px;max-width:100%}
 .search:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.work{font-family:var(--f-mono);font-size:11.5px;color:var(--muted)}
+.np{width:100%;border-radius:7px;padding:4px 8px;font-size:12px;line-height:1.25;border:1px dashed var(--np-bar);color:var(--np-fg);background:var(--np-bg)}
+.np.rv{border-style:solid;border-color:var(--line);background:var(--soft);color:var(--muted)}
+.chk select{font:inherit;font-size:14px}
+:root{--np-bg:#fff4e5;--np-fg:#8a4b00;--np-bar:#e08a1e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--np-bg:#3a2a12;--np-fg:#ffcf8f;--np-bar:#e0a040}
+}
+:root[data-theme="dark"]{--np-bg:#3a2a12;--np-fg:#ffcf8f;--np-bar:#e0a040}
+.d-np{background:var(--np-bg);border:1px dashed var(--np-bar)}
+.tag.static{cursor:default}
 </style>
 
 <div class="wrap">
   <header>
     <div class="eyebrow" id="eyebrow">Tamigo · verlof en afwezigheid</div>
     <h1 id="h1">Verlof en afwezigheid</h1>
-    <div class="sub">Per week, maandag t/m vrijdag. Alle medewerkers van de afdeling staan erin; een leeg vak betekent geen verlof of ziekte geregistreerd.</div>
+    <div class="sub">Per week, maandag t/m vrijdag. Alle medewerkers van de afdeling staan erin, met hun geplande dienst uit het rooster. Oranje gestippeld: geen dienst en geen verlof, dus niet ingepland.</div>
     <div class="updated" id="updated"></div>
   </header>
   <div class="controls">
     <div class="field"><label for="dep">Afdeling</label><select id="dep"></select></div>
     <div class="field"><label for="mon">Maand</label><select id="mon"></select></div>
     <div class="field"><label for="q">Zoek medewerker</label><input class="search" id="q" type="search" placeholder="Naam…" autocomplete="off"></div>
-    <label class="chk"><input type="checkbox" id="only"> Alleen afwezigen</label>
+    <div class="field"><label for="only">Tonen</label><select id="only"><option value="">Alle medewerkers</option><option value="afw">Alleen afwezigen</option><option value="np">Alleen niet ingeplanden</option></select></div>
     <label class="chk"><input type="checkbox" id="rej"> Afgewezen aanvragen tonen</label>
   </div>
   <div class="legend" id="legend"></div>
@@ -121,6 +131,7 @@ h1{font-family:var(--f-head);font-size:clamp(26px,4vw,36px);margin:4px 0 0;line-
   <div class="foot">
     <div id="source">Bron: Tamigo.</div>
     <div>Gestippeld blok: aangevraagd, nog niet goedgekeurd. Doorgestreept: afgewezen (standaard verborgen). Feestdagen en afgewezen aanvragen tellen niet mee in de totalen.</div>
+    <div>Dienst: eerste begin- en laatste eindtijd van de geplande diensten die dag (ook concept-roosters). "Niet ingepland": geen dienst en geen verlof op die werkdag. "Roostervrij": alleen een dienst Roostervrij ingepland.</div>
     <div>Bij afwezigheid van één dag staan de tijden en uren erbij. Bij een langere afwezigheid geeft Tamigo alleen het totaal over de hele periode; dat staat bij het eerste blok van de week. Medewerkers staan bij hun thuisafdeling in Tamigo; wie verlof heeft op een andere afdeling, staat daar ook.</div>
   </div>
 </div>
@@ -164,7 +175,22 @@ function isoWeek(s){const x=d(s);x.setDate(x.getDate()+3-((x.getDay()+6)%7));con
 const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function monthBounds(ym){ const [y,m]=ym.split("-").map(Number); const last=new Date(y,m,0).getDate(); return [ym+"-01", ym+"-"+String(last).padStart(2,"0")]; }
 
-let DATA=null, DEP={};
+let DATA=null, DEP={}, HASPLAN=false;
+// Roosterstatus van een medewerker op een werkdag: tijden ("07:00-15:30"), "rv" (roostervrij),
+// "np" (niet ingepland) of null (geen roostergegevens voor die dag)
+function planOf(k,day){
+  if(!HASPLAN || day<DATA.planFrom || day>DATA.planTo) return null;
+  const p=(DATA.plan[k]||{})[day];
+  return p || "np";
+}
+function planCell(v){
+  if(!v) return "";
+  if(v==="np") return `<div class="np">niet ingepland</div>`;
+  if(v==="rv") return `<div class="np rv">roostervrij</div>`;
+  const [b,e]=v.split("-");
+  if(!b||b===e) return `<span class="work">ingepland</span>`; // dienst zonder tijden (00:00–00:00)
+  return `<span class="work">${esc(b)}–${esc(e||"…")}</span>`;
+}
 
 function setupControls(){
   DATA.deps.forEach(x=>DEP[x.id]=x);
@@ -188,18 +214,18 @@ function setupControls(){
   $("mon").innerHTML=list.map(m=>`<option value="${m}">${MONL[Number(m.slice(5))-1]} ${m.slice(0,4)}</option>`).join("");
   const sm=store.get("mon");
   $("mon").value = sm && list.includes(sm) ? sm : (list.includes(TODAY.slice(0,7))?TODAY.slice(0,7):list[list.length-1]);
-  const so=store.get("only"); $("only").checked = so==="1";
+  const so=store.get("show"); $("only").value = ["","afw","np"].includes(so||"") ? (so||"") : "";
 
   sel.onchange=()=>{store.set("dep",sel.value);render();};
   $("mon").onchange=()=>{store.set("mon",$("mon").value);render();};
-  $("only").onchange=()=>{store.set("only",$("only").checked?"1":"0");render();};
+  $("only").onchange=()=>{store.set("show",$("only").value);render();};
   $("rej").onchange=render;
   $("q").oninput=render;
 
   if(DATA.updated){
     const u=new Date(DATA.updated);
     $("updated").textContent="Bijgewerkt: "+u.getDate()+" "+MONL[u.getMonth()]+" "+u.getFullYear()+", "+String(u.getHours()).padStart(2,"0")+":"+String(u.getMinutes()).padStart(2,"0");
-    $("source").innerHTML=`Bron: Tamigo <code>GET /LeaveRequests/All/</code> en <code>GET /employees/</code>${DATA.from?`, periode ${fmt(DATA.from)} ${DATA.from.slice(0,4)} t/m ${fmt(DATA.to)} ${DATA.to.slice(0,4)}`:""}.`;
+    $("source").innerHTML=`Bron: Tamigo <code>GET /LeaveRequests/All/</code>, <code>GET /v2/shifts/</code> en <code>GET /employees/</code>${DATA.from?`, periode ${fmt(DATA.from)} ${DATA.from.slice(0,4)} t/m ${fmt(DATA.to)} ${DATA.to.slice(0,4)}`:""}.`;
   }
 }
 
@@ -214,6 +240,7 @@ function legend(rows){
     b.onclick=()=>{shown.has(k)?shown.delete(k):shown.add(k); render();};
     el.appendChild(b);
   }
+  if(HASPLAN) el.insertAdjacentHTML("beforeend",`<span class="tag static"><span class="dot d-np"></span>Niet ingepland</span>`);
 }
 
 function chip(r,day,weekDays){
@@ -234,7 +261,7 @@ function chip(r,day,weekDays){
 
 function render(){
   const depVal=$("dep").value, ym=$("mon").value, [ms,me]=monthBounds(ym);
-  const all=depVal==="all", showRej=$("rej").checked, only=$("only").checked, q=$("q").value.trim().toLowerCase();
+  const all=depVal==="all", showRej=$("rej").checked, only=$("only").value, q=$("q").value.trim().toLowerCase();
   $("eyebrow").textContent="Tamigo · "+(all?"alle afdelingen":DEP[depVal].name);
   $("h1").textContent="Verlof en afwezigheid, "+MONL[Number(ym.slice(5))-1]+" "+ym.slice(0,4);
 
@@ -256,12 +283,34 @@ function render(){
     personDays+=n; if(n>peak){peak=n;peakDay=day;}
   }
   const total=people.size;
-  const absentToday = (TODAY>=ms&&TODAY<=me) ? new Set(real.filter(r=>r.s<=TODAY&&r.e>=TODAY).map(keyOf)).size : null;
+  // status per medewerker per dag: afwezig (verlof/ziek/feestdag) gaat voor het rooster
+  const realBy={}, leaveBy={};
+  for(const r of real) (realBy[keyOf(r)] ||= []).push(r);
+  for(const r of rows) if(r.st!=="afgewezen") (leaveBy[keyOf(r)] ||= []).push(r);
+  const absentOn=(k,day)=>(realBy[k]||[]).some(r=>r.s<=day&&r.e>=day);
+  const anyLeaveOn=(k,day)=>(leaveBy[k]||[]).some(r=>r.s<=day&&r.e>=day);
+  function dayStats(day){
+    let afw=0, ing=0, np=0, rv=0;
+    for(const k of people.keys()){
+      if(absentOn(k,day)){ afw++; continue; }
+      if(anyLeaveOn(k,day)) continue; // feestdag
+      const p=planOf(k,day);
+      if(p==="np") np++; else if(p==="rv") rv++; else if(p) ing++;
+    }
+    return {afw,ing,np,rv};
+  }
+  let npDays=0;
+  if(HASPLAN) for(const day of workdays){ npDays+=dayStats(day).np; }
+  const todayIn = TODAY>=ms&&TODAY<=me && d(TODAY).getDay()>0 && d(TODAY).getDay()<6;
+  const absentToday = todayIn ? new Set(real.filter(r=>r.s<=TODAY&&r.e>=TODAY).map(keyOf)).size : null;
+  const tStats = todayIn && HASPLAN ? dayStats(TODAY) : null;
   $("kpis").innerHTML=[
     [total,"medewerkers"],
     [new Set(real.map(keyOf)).size,"afwezig deze maand"],
-    absentToday===null ? [peak,"drukste dag"+(peakDay?": "+WD[(d(peakDay).getDay()+6)%7]+" "+fmt(peakDay):"")] : [total-absentToday,"aanwezig vandaag ("+absentToday+" afwezig)"],
+    tStats ? [tStats.ing,"ingepland vandaag ("+tStats.afw+" afwezig, "+tStats.np+" niet ingepland)"]
+      : absentToday===null ? [peak,"drukste dag"+(peakDay?": "+WD[(d(peakDay).getDay()+6)%7]+" "+fmt(peakDay):"")] : [total-absentToday,"aanwezig vandaag ("+absentToday+" afwezig)"],
     [personDays,"afwezige werkdagen (per persoon)"],
+    ...(HASPLAN?[[npDays,"niet-ingeplande werkdagen (per persoon)"]]:[]),
     [rows.filter(r=>r.st==="aangevraagd").length,"aanvragen nog open"]
   ].map(([v,l])=>`<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
 
@@ -276,15 +325,20 @@ function render(){
     const byPerson={}; for(const r of inWeek) (byPerson[keyOf(r)] ||= []).push(r);
     const counted=inWeek.filter(counts);
     const absentKeys=new Set(counted.map(keyOf));
-    const list=sortedPeople.filter(([k])=>!only||byPerson[k]);
+    const inMon=days.filter(x=>x>=ms&&x<=me);
+    const npKeys=new Set();
+    if(HASPLAN) for(const [k] of sortedPeople) if(inMon.some(day=>!anyLeaveOn(k,day)&&planOf(k,day)==="np")) npKeys.add(k);
+    const list=sortedPeople.filter(([k])=>!only||(only==="afw"?byPerson[k]:npKeys.has(k)));
     const sec=document.createElement("section"); sec.className="week";
-    sec.innerHTML=`<div class="week-h"><h2>Week ${isoWeek(mon)}<span>${fmt(days[0])} – ${fmt(days[4])}</span></h2><div class="tot">${absentKeys.size} van ${total} afwezig</div></div>`;
-    if(!list.length){ sec.insertAdjacentHTML("beforeend",`<div class="empty">${only?"Niemand afwezig in deze week.":"Geen medewerkers gevonden."}</div>`); main.appendChild(sec); continue; }
+    sec.innerHTML=`<div class="week-h"><h2>Week ${isoWeek(mon)}<span>${fmt(days[0])} – ${fmt(days[4])}</span></h2><div class="tot">${absentKeys.size} van ${total} afwezig${HASPLAN?` · ${npKeys.size} met dag(en) niet ingepland`:""}</div></div>`;
+    if(!list.length){ sec.insertAdjacentHTML("beforeend",`<div class="empty">${only==="afw"?"Niemand afwezig in deze week.":only==="np"?"Iedereen is ingepland of afwezig in deze week.":"Geen medewerkers gevonden."}</div>`); main.appendChild(sec); continue; }
     let g=`<div class="grid"><div class="cell corner">Medewerker</div>`;
     days.forEach((day,i)=>{
       const out=day>me||day<ms;
       const n=new Set(counted.filter(r=>r.s<=day&&r.e>=day).map(keyOf)).size;
-      g+=`<div class="cell dh${day===TODAY?" today":""}${out?" off":""}"><span class="wd">${WD[i]}</span><span class="dt">${fmt(day)}</span><span class="cnt">${out?MONL[d(day).getMonth()]:`${n} afwezig · ${total-n} aanwezig`}</span></div>`;
+      const st=!out&&HASPLAN&&planOf("",day)!==null?dayStats(day):null;
+      const cnt=out?MONL[d(day).getMonth()]:st?`${st.afw} afw · ${st.ing} ingepl. · ${st.np} niet`:`${n} afwezig · ${total-n} aanwezig`;
+      g+=`<div class="cell dh${day===TODAY?" today":""}${out?" off":""}"><span class="wd">${WD[i]}</span><span class="dt">${fmt(day)}</span><span class="cnt">${cnt}</span></div>`;
     });
     for(const [k,p] of list){
       const mine=byPerson[k]||[];
@@ -293,7 +347,9 @@ function render(){
       for(const day of days){
         const out=day>me||day<ms;
         const hit=mine.filter(r=>r.s<=day&&r.e>=day);
-        g+=`<div class="cell${out?" off":""}">${hit.map(r=>chip(r,day,days)).join("")}</div>`;
+        const busy=hit.some(r=>r.st!=="afgewezen");
+        const pc=!out&&!busy?planCell(planOf(k,day)):"";
+        g+=`<div class="cell${out?" off":""}">${hit.map(r=>chip(r,day,days)).join("")}${pc}</div>`;
       }
     }
     g+=`</div>`;
@@ -306,6 +362,7 @@ try{
   const raw=document.getElementById("__data").textContent.trim();
   if(!raw || raw==="__DA"+"TA__") throw new Error("Er zijn nog geen gegevens opgehaald. Laat de workflow eerst één keer draaien.");
   DATA=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(raw),c=>c.charCodeAt(0))));
+  HASPLAN=!!(DATA.plan&&DATA.planFrom&&DATA.planTo);
   setupControls(); render();
 }catch(e){
   $("weeks").innerHTML=`<div class="empty">${esc(e.message)}</div>`;

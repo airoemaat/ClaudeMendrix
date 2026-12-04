@@ -170,3 +170,30 @@ Pas de app aan zodat de verbinding met de verlof-API niet meer in de browser wor
 8. Laat de rest van de app (filters, KPI's, grafiek, weekoverzicht, medewerker-detail) ongewijzigd.
 
 ---
+
+## Vervolgprompt: rooster en niet-ingeplande medewerkers
+
+De API (`/api/verlof`) geeft sinds 4 december 2026 ook het rooster mee. Plak deze prompt:
+
+---
+
+De JSON van `/api/verlof` bevat nu ook het rooster uit Tamigo:
+
+- `planFrom` en `planTo` (jjjj-mm-dd): de periode waarvoor roostergegevens bestaan.
+- `plan`: object per `EmployeeId` (zelfde id als in `employees[].id` en `rows[].id`), daarin per werkdag (ma t/m vr, jjjj-mm-dd) een waarde:
+  - `"08:15-17:00"`: ingepland, eerste begin- en laatste eindtijd van die dag. `"00:00-00:00"` of een lege tijd betekent ingepland zonder tijden: toon dan "ingepland".
+  - `"rv"`: roostervrij.
+  - Geen waarde (datum ontbreekt) binnen `planFrom`–`planTo`: **niet ingepland**.
+
+Pas de app zo aan:
+
+1. Bepaal per medewerker per werkdag één status, in deze volgorde: afwezig (verlof/ziek/feestdag uit `rows`, niet afgewezen) → roostervrij → ingepland (met tijden) → niet ingepland. Buiten `planFrom`–`planTo` geen roosterstatus tonen.
+2. In het weekoverzicht: bij ingepland de tijden klein en grijs ("08:15–17:00"); bij roostervrij een grijs blokje "roostervrij"; bij niet ingepland een oranje gestippeld blokje "niet ingepland". Een afwezigheid blijft zoals nu.
+3. Daghoofd per kolom: "x afw · y ingepl. · z niet".
+4. KPI's: vervang "aanwezig vandaag" door "ingepland vandaag (x afwezig, z niet ingepland)" en voeg toe "niet-ingeplande werkdagen" (som per persoon over de gekozen maand).
+5. Voeg aan de filters "Tonen" toe met de keuzes: Alle medewerkers / Alleen afwezigen / Alleen niet ingeplanden (een medewerker met minstens één niet-ingeplande werkdag in die week).
+6. Legenda: voeg "Niet ingepland" (oranje gestippeld) toe.
+7. Werk de voorbeelddata bij met een klein `plan`-object, zodat de nieuwe weergave ook daar te zien is.
+
+---
+
