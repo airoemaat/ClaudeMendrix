@@ -113,6 +113,39 @@ Ritcheck: hetzelfde antwoord bevat `aantalRitten`, `aantalRittenAfgerond` en `ri
 
 Daarnaast bevat `overzicht` nu `totaal.afwijkingen`, `totaal.afwijkingenAfgerond`, `totaal.ritAfwijkingen`, `totaal.ritAfwijkingenAfgerond` en per klant `afwijkingen` (aantal), en heeft elke regel bij `transacties` de velden `ritId` en `afwijking` (de soort, of null).
 
+### Body: evoucherUpload (e-voucher-export van Konimpex/Trendeaux uploaden)
+
+```json
+{ "actie": "evoucherUpload", "bestandsnaam": "evoucher_export_20261207.csv", "csv": "<volledige inhoud van het CSV-bestand als tekst>" }
+```
+
+Het bestand is de e-voucher-export (puntkomma-gescheiden, eerste regel kolomnamen; kolom C = e-Voucher nummer, kolom G = Referentie). n8n slaat elke voucher op (op voucher-nummer, opnieuw uploaden overschrijft) en zoekt de referentie op bij de laad- en losreferentie van de MendriX-orders van Konimpex B.V. en Trendeaux B.V. Antwoord:
+
+```json
+{ "bestand": "evoucher_export_20261207.csv", "aantal": 137, "gevonden": 120, "nietGevonden": 17, "totaalVouchersInPortaal": 137, "totaalNietGevonden": 17,
+  "nietGevondenRegels": [ { "voucherNr": "2612-4925-2361-8506", "offlineNr": "", "voucherStatus": "Uitgegeven", "redenAnnuleren": "", "referentie": "2148061",
+    "datumUitgifte": "2026-12-07", "uitgever": "Action Deutschland GmbH", "uitgeverStad": "Wallersdorf", "uitgeverLand": "Duitsland", "ladingdrager": "UIC/EUR-Europallet",
+    "aantal": 35, "versie": "3.0", "kenteken": "", "aflossingscontract": "", "vervaldatum": "2027-03-07", "inwisseldatum": "", "ontvanger": "Konimpex & Trendeaux BV" } ] }
+```
+
+### Body: evouchers (status en niet-gevonden vouchers)
+
+```json
+{ "actie": "evouchers", "van": "2026-11-01", "tot": "2026-12-31" }
+```
+
+Antwoord: `aantalVouchers`, `aantalGevonden`, `aantalNietGevonden`, `nietGevonden` (alle niet-gevonden vouchers, niet gefilterd op periode, velden als hierboven), `vouchers` (alle vouchers met `gevonden` en `orderIds`), en de orders van Konimpex/Trendeaux in de periode met hun status:
+
+```json
+{ "aantalOrders": 98, "aantalGeclaimd": 80, "aantalOpen": 18, "orders": [
+  { "orderId": "1452255", "referentie": "4003237169", "klant": "Konimpex B.V", "taakRefs": ["2153606"], "laadDatum": "2026-12-07T08:00", "losDatum": "2026-12-08T15:00",
+    "losAdres": "Action Service & Distributie B.V. (EC)", "geladen": 33, "gelost": 33, "afgerond": false, "evoucher": "geclaimd",
+    "vouchers": [ { "voucherNr": "2612-…", "aantal": 33, "datumUitgifte": "2026-12-08", "uitgever": "Action Service & Distributie B.V.", "voucherStatus": "Uitgegeven" } ],
+    "voucherAantal": 33, "verschilMetGelost": 0 } ] }
+```
+
+`evoucher` is `"geclaimd"` als er een voucher met die laad- of losreferentie is, anders `"open"`. Bij `transacties` heeft elke regel nu ook `taakRef` (laad- of losreferentie), `evoucher` (`"geclaimd"`, `"open"`, of `null` voor andere klanten) en `evoucherNrs`; `overzicht` heeft `totaal.evoucherGeclaimd`, `totaal.evoucherOpen`, `totaal.evoucherNietGevonden` en `totaal.evouchers`, en bij Konimpex/Trendeaux in `perKlant` ook `evoucherGeclaimd` en `evoucherOpen`. Een voucher die nu niet gevonden wordt, kan later alsnog gekoppeld worden (na de volgende synchronisatie); de app hoeft dan niets opnieuw te uploaden.
+
 ### Body: cmr (CMR van een order openen)
 
 ```json
@@ -144,7 +177,8 @@ Het server-onderdeel heeft hiervoor een extra endpoint `GET /api/europallet/cmr/
 5. **Tab "Transacties"**: alle regels in de periode als tabel (Gepland, Order, Referentie, Klant, Taak, Uitgevoerd door, Adres, Status, In, Uit), met paginering per 100.
 6. **Tab "Afwijkingen"**: tabel uit actie `afwijkingen` met Order, Referentie, Klant, Soort, Geladen, Gelost, Verschil, Laden, Lossen, Uitgevoerd door en Status. Toon een rode badge met het aantal afgeronde afwijkingen op de tab en een waarschuwingstegel "Afwijkingen" in de samenvatting. Open orders met een afwijking toon je als "voorlopig" (oranje), afgeronde als "definitief" (rood). Een klik opent het orderdetail. Toon in de klanttabel het aantal afwijkingen per klant, en markeer in het orderdetail en de transactietabel orders met een afwijking met een waarschuwingsicoon.
 7. **CMR**: bij elke order waarvan alle taken afgemeld zijn (`afgemeld: true`) staat in het orderdetail en in de transactietabel een knop "CMR". Die opent `/api/europallet/cmr/<orderId>` in een nieuw tabblad. Toon tijdens het laden "CMR ophalen…". Bij 404 toon je "Geen CMR in het dossier". Bij orders die nog niet volledig afgemeld zijn, staat de knop er niet.
-8. **Export**: knop "Exporteren naar CSV" voor de tabel die open staat (scheidingsteken `;`, decimalen met komma, UTF-8 met BOM, zodat Excel het goed opent).
+8. **Tab "E-vouchers"** (Konimpex/Trendeaux): bovenaan een uploadvak "E-voucher-export uploaden (CSV)" (slepen of kiezen; lees het bestand als tekst en stuur het met actie `evoucherUpload`). Toon na de upload "137 vouchers verwerkt: 120 gekoppeld, 17 niet gevonden". Daaronder twee subtabs: "Orders" (uit actie `evouchers`: Order, Referentie, Laad-/losreferentie, Klant, Lossen, Losadres, Gelost, Voucher(s), Aantal voucher, Verschil, Status met een groen label "E-voucher geclaimd" of een oranje label "E-voucher open", filter Alle/Geclaimd/Open) en "Niet gevonden" (kolommen C t/m S van de export: e-Voucher nummer, Offline e-Voucher nr., Status, Reden annuleren, Referentie, Datum van uitgifte, Naam uitgevende instelling, Uitgevende stad, Land van uitgifte, Ladingdrager, Aantal ladingdragers, Versie, Kentekenplaat, Aflossingscontract, Vervaldatum, Inwisseldatum, Naam van de ontvanger), met een oranje badge met het aantal en de export naar CSV. Toon het label "E-voucher geclaimd/open" ook in het orderdetail en de transactietabel bij orders van Konimpex en Trendeaux.
+9. **Export**: knop "Exporteren naar CSV" voor de tabel die open staat (scheidingsteken `;`, decimalen met komma, UTF-8 met BOM, zodat Excel het goed opent).
 
 ## Vormgeving
 
