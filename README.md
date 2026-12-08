@@ -111,9 +111,10 @@ Google AI Studio met de prompt in `n8n/europallet-portaal-ai-studio-prompt.md`.
 
 | Onderdeel | Wat het doet |
 |---|---|
-| n8n-datatabel **"Europallet emballage (MendriX LIVE)"** | Eén regel per emballagetransactie (laad- of lostaak) met klant, uitvoerder, in/uit en status. Sleutel: `transId`. |
+| **Firestore** (Firebase-project `europalletportaal`, database `(default)`, europe-west4) | Hoofdopslag. Collecties `transacties/{transId}` (één document per emballagetransactie), `cacheWeken/{jjjj-Www}_{n}` (compacte weekcache die de API leest, max. 2500 regels per document), `evouchers/{voucherNr}`, `cacheEvouchers/alle_{n}` en `meta/sync` (laatste run). Alles staat onder een geheim pad `p/{geheim}/…`; de beveiligingsregels weigeren elk ander pad. Het geheim staat alleen in n8n-datatabel **"Firestore-instellingen (geheim)"** (rij `naam = firestore`) en wordt door de node "Firestore-geheim" gelezen; het staat niet in de repo. Gratis Spark-tarief (geen facturering): 50k leesacties/20k schrijfacties per dag. |
+| n8n-datatabel **"Europallet emballage (MendriX LIVE)"** | Reserve: wordt nog steeds bijgewerkt, maar het portaal leest Firestore. Eén regel per emballagetransactie (laad- of lostaak) met klant, uitvoerder, in/uit en status. Sleutel: `transId`. |
 | n8n-workflow **"MendriX LIVE - Europallet-emballage synchroniseren (elke 12 uur)"** (bron: `n8n/europallet-sync.workflow.ts`) | Elke dag om 00:00 en 12:00 (Europe/Amsterdam) de orders met een taak van gisteren t/m morgen; via het formulier "Handmatig inlezen" een eigen periode van maximaal 8 dagen. Alleen lezen in MendriX (SOAP `Request…`-commando's). |
-| n8n-workflow **"Europallet portaal - API voor app (MendriX LIVE)"** (bron: `n8n/europallet-portaal-api.workflow.ts`) | `POST /webhook/europallet-portaal` met `X-Api-Key`. Acties `overzicht`, `transacties`, `afwijkingen` (per order en per rit: geladen pallets op laadtaken ≠ geloste pallets op lostaken; ritnummer = `TaskRideInfo/RideId` per taak, kolom `ritId`; uit de datatabel) en `cmr` (nieuwste CMR-pdf uit het MendriX-orderdossier via de REST API; token in de repo als `VUL_IN_MENDRIX_API_TOKEN`). Acties `evoucherUpload` en `evouchers`: e-voucher-export (CSV) van Konimpex B.V. (klant 736) en Trendeaux B.V. (klant 3475) opslaan in datatabel **"E-vouchers Konimpex/Trendeaux"** en de referentie (kolom G) koppelen aan de laad- of losreferentie van hun orders (MendriX `ReferenceYour` per taak, kolom `taakRef`); status per order "geclaimd" of "open", plus de lijst met niet-gevonden vouchers. App-wijziging: `n8n/wijzigingsprompt-evouchers.md`. De sleutel wordt in de node "Verzoek controleren" gecontroleerd (in de repo: `VUL_IN_API_SLEUTEL`); verkeerde of ontbrekende sleutel geeft 401. Leest alleen de datatabel, dus geen belasting op MendriX per bezoeker. |
+| n8n-workflow **"Europallet portaal - API voor app (MendriX LIVE)"** (bron: `n8n/europallet-portaal-api.workflow.ts`) | `POST /webhook/europallet-portaal` met `X-Api-Key`. Acties `overzicht`, `transacties`, `afwijkingen` (per order en per rit: geladen pallets op laadtaken ≠ geloste pallets op lostaken; ritnummer = `TaskRideInfo/RideId` per taak, kolom `ritId`; uit de datatabel) en `cmr` (nieuwste CMR-pdf uit het MendriX-orderdossier via de REST API; token in de repo als `VUL_IN_MENDRIX_API_TOKEN`). Acties `evoucherUpload` en `evouchers`: e-voucher-export (CSV) van Konimpex B.V. (klant 736) en Trendeaux B.V. (klant 3475) opslaan in Firestore (en als reserve in datatabel **"E-vouchers Konimpex/Trendeaux"**) en de referentie (kolom G) koppelen aan de laad- of losreferentie van hun orders (MendriX `ReferenceYour` per taak, kolom `taakRef`); status per order "geclaimd" of "open", plus de lijst met niet-gevonden vouchers. App-wijziging: `n8n/wijzigingsprompt-evouchers.md`. De sleutel wordt in de node "Verzoek controleren" gecontroleerd (in de repo: `VUL_IN_API_SLEUTEL`); verkeerde of ontbrekende sleutel geeft 401. Leest alleen Firestore (een handvol cachedocumenten per verzoek), dus geen belasting op MendriX per bezoeker. |
 
 Werkwijze van de synchronisatie (licht voor MendriX):
 
@@ -122,16 +123,18 @@ Werkwijze van de synchronisatie (licht voor MendriX):
    `OrderIdsAsCsv` (per 250 orders); orders zonder Europallet of Euro VUURWERK vallen af.
 3. Alleen voor de overgebleven orders `RequestOrdersNormal` met `Nested=False` (klant, taken,
    voertuig, uitvoerder), daarna `RequestEmployees` en `RequestClients` voor de namen.
-4. Upsert in de datatabel op `transId`.
+4. Node "Opslaan in Firestore": alleen nieuwe of gewijzigde transacties schrijven, verwijderde transacties weghalen en de weekcache van gewijzigde weken herschrijven. Daarna (reserve) upsert in de datatabel op `transId`.
 
 Indeling "uitgevoerd door" per taak: voertuig 99999 (intern Id 133) = *99999 uitbesteed* (naam =
 gekozen vervoerder); uitvoerder met kenmerk eigenrijder = *eigen uitbesteder*; geen uitvoerder of
 een dummy-uitvoerder ("--…", "- Rit …") = *niet ingepland*; overige = *eigen chauffeur*.
 
 MendriX maakt bij een gewijzigde order (bijvoorbeeld een ander aantal pallets) nieuwe
-emballagetransacties aan en verwijdert de oude. Elke run verwijdert daarom uit de datatabel de
-regels van gelezen orders die MendriX niet meer teruggeeft (nodes "Bestaande regels lezen",
-"Verwijderde transacties bepalen", "Verwijderen uit datatabel").
+emballagetransacties aan en verwijdert de oude. Elke run verwijdert daarom uit Firestore (en uit de
+reserve-datatabel) de regels van gelezen orders die MendriX niet meer teruggeeft.
+
+Eenmalige overzetting van datatabel naar Firestore: workflow "Europallet - eenmalig overzetten naar
+Firestore" (8 december 2026: 9.944 transacties, 137 e-vouchers).
 
 De periode in het portaal is de geplande datum van de taak. Actie `transacties` stuurt van elke
 order ook de laad- of lostaak buiten de periode of het filter mee (`inSelectie: false`). In `n8n/europallet-sync.workflow.ts`
