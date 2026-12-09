@@ -103,3 +103,16 @@ De zip komt in `downloads/dossier_order_<nr>.zip`, de uitgepakte bestanden in
 - Let op: in de bestaande n8n-workflows "Download Dossier Zipped" en "Order Intake"
   staan gebruikersnaam en wachtwoord als platte tekst in een Set-node. Verplaats die
   naar een credential.
+
+## Orders UITBESTEDEN (voertuig 99999) zoeken
+
+n8n-workflow **"MendriX LIVE - Orders UITBESTEDEN (99999) zoeken (formulier, alleen lezen)"**
+(bron: `n8n/orders-uitbesteden.workflow.ts`; vul `soapUser`/`soapPwd` in de node **Configuratie** in).
+
+- `TEoFilterOrdersNormal` kent een veld **`VehicleId`** dat niet in de openbare documentatie staat.
+  Voertuig 99999 UITBESTEDEN heeft intern Id **133**. Samen met `OrderPrdSet=fsopTaskAll` geeft
+  `RequestOrdersNormalIds` direct de orders met een taak op dat voertuig in de periode.
+- De uitvoerder staat per taak in `OperatorId`. Uitvoerders zijn in MendriX **medewerkers**
+  (categorie `MarkChars=u`), dus de naam komt uit `RequestEmployees` (`KeysExplicitAsCsv`).
+  `RequestCharters` bestaat niet in LIVE.
+- Getest op 9 december 2026: 55 orders voor die dag, alle uitvoerders met naam.
