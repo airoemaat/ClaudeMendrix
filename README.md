@@ -140,3 +140,12 @@ De periode in het portaal is de geplande datum van de taak. Actie `transacties` 
 order ook de laad- of lostaak buiten de periode of het filter mee (`inSelectie: false`). In `n8n/europallet-sync.workflow.ts`
 staan de SOAP-gegevens als `VUL_IN_…`; in n8n staan ze (net als in de andere LIVE-workflows)
 nog in de Code-nodes en horen ze naar een credential.
+
+## Offerte-app: staffelprijs naast de MendriX-prijs
+
+n8n-workflow **"MendriX LIVE - Offerte-orders (API voor app)"** (`POST /webhook/offerte-orders`, alleen lezen in MendriX) geeft per offerte-order nu ook `land`, `postcode` (van het losadres; bij import het laadadres) en een object `staffel` met de verkoopstaffelprijs uit *Verkooptarieven export 2026 per postcode (9-12-2026)*.
+
+- Staffels staan in Firestore (`europalletportaal`, collectie `tarieven/{land}` en `tarieven/_meta`, onder hetzelfde geheime pad als het europallet-portaal). 19 landen; Benelux en Duitsland vallen erbuiten.
+- Opzoeken (`n8n/offerte-staffeltarief.js`, ook in de node "Staffelprijs bepalen"): land → postcodekolom (langste prefix van 4 tot 1 tekens, voorloopnullen hersteld; Britse district-reeksen zoals "IV40-51, 55-56"; Monaco, Andorra en Gibraltar) → eerste staffelregel met t/m laadmeter ≥ LDM en t/m kilogram ≥ gewicht (1.750 kg per laadmeter). Leeg = op aanvraag.
+- `prijsExclDot` is de staffelprijs, `prijsInclDot` = × (1 + DOT 39,16 %). `verschilVracht` = MendriX-laadmeterregel − staffelprijs excl. DOT.
+- App-wijziging: `n8n/wijzigingsprompt-offerte-staffel.md`.
