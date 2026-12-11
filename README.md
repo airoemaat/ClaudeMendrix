@@ -74,6 +74,30 @@ Body:   {"shipId": "123456", "vanaf": "2026-08-01"}   (vanaf is optioneel)
 | 404 | `{"error": "..."}`: geen orders of geen CMR gevonden |
 | 502 | `{"error": "..."}`: fout bij MendriX |
 
+## Lesscher: CMR's uit de factuurmail naar het MendriX-orderdossier
+
+n8n-workflow **"POD - Lesscher CMR's naar MendriX-dossier"** (bron: `n8n/lesscher-cmr.workflow.ts`),
+draait om 07, 10, 13, 16 en 20 uur (Europe/Amsterdam), net als de Knufing-workflow.
+
+1. Mails uit map **Lesscher** van `pod@roemaat.nl`: elke mail heeft 1 factuur van Transportbedrijf
+   Lesscher en daaronder de CMR's (`CMR_367238_87930-78.pdf`).
+2. Claude leest de factuur: het **Lesscher-nummer** (eerste regel: `referentie: ritnummer 253945 / lesscher 5580`
+   → `5580`) en per regel het Dossiernr (`87930/78`) met de loslocatie (`Naar : 46399 Bocholt, Action`).
+3. SOAP: Lesli-orders (ClientNo 108 en 110) met **orderkenmerk = Lesscher-nummer**, 2 maanden terug t/m
+   1 jaar vooruit. Voorlopige orders (markering P) vallen af als er echte zijn.
+4. Per CMR: Dossiernr uit de bestandsnaam → factuurregel → losplaats → de order met die losplaats
+   (postcode, anders plaatsnaam). Precies één order nodig, anders "twijfel".
+5. REST: de CMR (niet de factuur) gaat als `CMR_<order>_Lesscher<nr>_<dossiernr>.pdf` in het orderdossier.
+6. Label op de mail: `succesvol` + de MendriX-ordernummers (de mail gaat dan naar map **POD Verwerkt**),
+   of `twijfel` / `error`. Niet te koppelen CMR's komen als bijlage in een foutenmail naar pod@.
+   Log: data table "Lesscher CMR log (live)". Een CMR die al in een dossier staat wordt niet opnieuw geüpload.
+
+Voorbeeld 11 december 2026 (factuur 2606723, lesscher 5580): orders 1454587 (Ahaus), 1454588 (Stadtlohn),
+1454589 (Borken), 1454590 (Bocholt), 1454591 (Goch), 1454592 (Kleve), 1454593 (Emmerich am Rhein).
+
+Vul in de node **Configuratie** `apiToken`, `soapUser` en `soapPwd` in (dezelfde als bij Knufing) en zet
+`modus` op `live` als een proefrun klopt.
+
 ## n8n
 
 1. Open de workflow in n8n, of importeer `n8n/mendrix-order-bestanden.json`.
