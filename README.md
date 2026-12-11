@@ -95,8 +95,9 @@ draait om 07, 10, 13, 16 en 20 uur (Europe/Amsterdam), net als de Knufing-workfl
 Voorbeeld 11 december 2026 (factuur 2606723, lesscher 5580): orders 1454587 (Ahaus), 1454588 (Stadtlohn),
 1454589 (Borken), 1454590 (Bocholt), 1454591 (Goch), 1454592 (Kleve), 1454593 (Emmerich am Rhein).
 
-Vul in de node **Configuratie** `apiToken`, `soapUser` en `soapPwd` in (dezelfde als bij Knufing) en zet
-`modus` op `live` als een proefrun klopt.
+Status: live sinds 11 december 2026. Eerste echte run: de 7 CMR's van factuur 2606723 staan in de
+dossiers hierboven, de mail heeft label `succesvol` + ordernummers en staat in POD Verwerkt.
+In n8n zijn `apiToken`, `soapUser` en `soapPwd` in **Configuratie** ingevuld; in git staan ze op `VUL-IN`.
 
 ## n8n
 
